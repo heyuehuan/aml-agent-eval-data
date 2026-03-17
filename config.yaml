@@ -1,0 +1,21 @@
+# config.yaml — AML Agent Evaluation Data generation configuration
+#
+# YAML format. Do NOT commit credentials paths to version control.
+
+gcp:
+  project_id: buoyant-braid-484608-r8
+  region: us-central1
+  credentials_path: cred/buoyant-braid-484608-r8-42a207d5116d.json
+
+gemini:
+  model: gemini-2.5-flash-lite
+  model_advance: gemini-2.5-flash # for variation generation
+  max_output_tokens: 8192
+
+paths:
+  data_dir: data
+  source_dir: data/source
+  processed_dir: data/processed
+  prompts_dir: src/prompts
+
+datagen:

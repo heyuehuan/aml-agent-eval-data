@@ -1,0 +1,13 @@
+# Vertex AI / Gemini
+google-cloud-aiplatform>=1.80.0
+
+# Google Generative AI (newer SDK, recommended for new code)
+google-generativeai>=0.8.0
+
+# Google authentication (service-account support)
+google-auth>=2.47.0
+
+# Configuration
+pyyaml>=6.0
+
+
