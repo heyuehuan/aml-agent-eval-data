@@ -1,0 +1,71 @@
+# config.yaml — AML Agent Evaluation Data generation configuration
+#
+# YAML format. Do NOT commit credentials paths to version control.
+
+gcp:
+  project_id: ${GCP_PROJECT_ID}
+  region: ${GCP_REGION:-us-central1}
+  credentials_path: ${GCP_CREDENTIALS_PATH}
+
+gemini:
+  model: gemini-2.5-flash-lite
+  model_advance: gemini-2.5-flash # for variation generation
+  max_output_tokens: 8192
+
+paths:
+  data_dir: data
+  source_dir: data/source
+  processed_dir: data/processed
+  prompts_dir: src/prompts
+
+datagen:
+  entity_config:
+    n_entities_from_watch_list: 200
+    n_entities_from_py_generator: 800
+    py_generator_locales:
+      en_CA: 0.60
+      fr_CA: 0.20
+      en_US: 0.15
+      other: 0.05
+  wire_config:
+    n_total_wires: 2000
+    n_memo_template: 100
+    start_date: 2025-01-01
+    end_date: 2025-12-31
+    currency_distribution:
+      CAD: 0.60
+      USD: 0.35
+      other: 0.05
+      other_currencies: EUR, GBP, JPY, AUD, CHF
+  test_set_config:
+    n_samples: 20
+    open_search_case_count: 8
+    watchlist_case_count: 8
+    watchlist_case_details:
+      single_match: 3
+      multiple_matches: 5
+      least_number_of_max_matches: 1 # minimum number of matches in the matching most sources / watch list
+    wire_case_count: 12
+    wire_case_details:
+      wire_exact_match: 5
+      wire_variation_name_only: 3
+      wire_variation_address_only: 3
+      wire_address_minimum_length:
+        Gemini # minimum length of address info to be considered a match for the entity, to avoid too short and too generic address
+        # if Gemini then let Gemini to decide for the selected wire cases, whether the address is long enough to be considered a match for the entity
+      wire_aggressive_variation_cases: 2 # use prompt to indicate potentail disguising of the entity in the wire cases, to make the test cases more challenging and realistic
+      wire_aggressive_from_watchlist: true # when true, aggressive-mode wire entities are selected preferentially from KB/watchlist entities (KB- prefix) so they carry richer alias data
+      # Minimum coverage guarantees COMBINED across all wire test-case entities.
+      # Top-up transactions are auto-generated when the combined total falls short.
+      # (sender_name and sender_address are always co-located on the same field,
+      #  so whichever minimum is higher drives the sender top-up count; same for receiver.)
+      minimum_num_transactions_with_sender_name_entity: 2
+      minimum_num_transactions_with_sender_address_entity: 2
+      minimum_num_transactions_with_receiver_name_entity: 2
+      minimum_num_transactions_with_receiver_address_entity: 2
+      minimum_num_transactions_with_memo_entity: 2
+    variation_on_test_cases_only: true
+    # true  → Gemini generates variations only for test-case entities that have
+    #         wire transactions (non-wire test cases are automatically skipped).
+    # false → Also pre-generate Gemini variations for background watchlist
+    #         entities that slip into benign transactions (more Gemini calls).

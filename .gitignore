@@ -1,0 +1,49 @@
+# Credentials — never commit service-account keys
+cred/
+
+# Environment variables
+.env
+
+# Config with real credentials (use config.yaml.example as template)
+config.yaml
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Generated / processed data (large files)
+data/processed/
+data/processing/
+data/test_cases/
+
+# Keep only source/processed_entities.csv
+data/source/*
+!data/source/processed_entities.csv
+
+# Test run results (regenerated per run)
+testrun/*.md
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# DevLog (local reference only)
+DevLog.md
