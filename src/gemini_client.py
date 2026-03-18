@@ -32,6 +32,86 @@ warnings.filterwarnings(
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
+# Token / cost tracking
+# ---------------------------------------------------------------------------
+
+# GCP Vertex AI pricing (USD per 1 M tokens, as of 2026-03-17)
+_PRICING: Dict[str, Dict[str, float]] = {
+    "gemini-2.5-flash-lite": {"input": 0.10, "output": 0.40},
+    "gemini-2.5-flash":      {"input": 0.30, "output": 2.50},
+    "gemini-2.5-pro":        {"input": 1.25, "output": 10.00},
+}
+
+
+class TokenTracker:
+    """Accumulates token usage across all GeminiClient calls."""
+
+    def __init__(self) -> None:
+        # {model_name: {"input": int, "output": int}}
+        self._counts: Dict[str, Dict[str, int]] = {}
+
+    def record(self, model_name: str, input_tokens: int, output_tokens: int) -> None:
+        bucket = self._counts.setdefault(model_name, {"input": 0, "output": 0})
+        bucket["input"]  += input_tokens
+        bucket["output"] += output_tokens
+
+    # ── Accessors ──────────────────────────────────────────────────────────
+
+    @property
+    def total_input(self) -> int:
+        return sum(b["input"] for b in self._counts.values())
+
+    @property
+    def total_output(self) -> int:
+        return sum(b["output"] for b in self._counts.values())
+
+    @property
+    def total_tokens(self) -> int:
+        return self.total_input + self.total_output
+
+    def estimated_cost_usd(self) -> float:
+        """Return total estimated cost in USD based on _PRICING table."""
+        cost = 0.0
+        for model, counts in self._counts.items():
+            # Partial model-name match (e.g. "gemini-2.5-flash" matches "gemini-2.5-flash-lite" too,
+            # so we pick the longest matching key to be specific.)
+            rates = self._rates_for(model)
+            cost += counts["input"]  / 1_000_000 * rates["input"]
+            cost += counts["output"] / 1_000_000 * rates["output"]
+        return cost
+
+    def breakdown(self) -> Dict[str, Dict[str, Any]]:
+        """Return per-model breakdown with costs."""
+        result: Dict[str, Dict[str, Any]] = {}
+        for model, counts in self._counts.items():
+            rates = self._rates_for(model)
+            input_cost  = counts["input"]  / 1_000_000 * rates["input"]
+            output_cost = counts["output"] / 1_000_000 * rates["output"]
+            result[model] = {
+                "input_tokens":  counts["input"],
+                "output_tokens": counts["output"],
+                "total_tokens":  counts["input"] + counts["output"],
+                "input_cost_usd":  round(input_cost,  6),
+                "output_cost_usd": round(output_cost, 6),
+                "total_cost_usd":  round(input_cost + output_cost, 6),
+                "rate_input_per_1M":  rates["input"],
+                "rate_output_per_1M": rates["output"],
+            }
+        return result
+
+    @staticmethod
+    def _rates_for(model_name: str) -> Dict[str, float]:
+        """Find the pricing entry whose key is the longest prefix of model_name."""
+        candidates = [(k, v) for k, v in _PRICING.items() if model_name.startswith(k)]
+        if candidates:
+            return max(candidates, key=lambda t: len(t[0]))[1]
+        return {"input": 0.0, "output": 0.0}  # unknown model — no cost
+
+
+# Module-level shared tracker (reset by GeminiClient.reset_tracker())
+_global_tracker = TokenTracker()
+
+# ---------------------------------------------------------------------------
 # Config helpers
 # ---------------------------------------------------------------------------
 
@@ -100,6 +180,7 @@ class GeminiClient:
         self._model_name: str = gemini_cfg.get("model", "gemini-2.5-flash-lite")
         self._temperature: float = float(gemini_cfg.get("temperature", 0.2))
         self._max_output_tokens: int = int(gemini_cfg.get("max_output_tokens", 8192))
+        self._tracker: TokenTracker = _global_tracker
         logger.info(
             "Vertex AI initialised — project=%s, region=%s, model=%s",
             project_id,
@@ -154,6 +235,7 @@ class GeminiClient:
 
         logger.debug("Sending generate() request to '%s'.", self._model_name)
         response = model.generate_content(prompt, generation_config=gen_config)
+        self._record_usage(self._model_name, response)
         return response.text
 
     def grounded_search(
@@ -198,7 +280,36 @@ class GeminiClient:
 
         logger.debug("Sending grounded_search() request to '%s'.", self._model_name)
         response = model.generate_content(query, generation_config=gen_config)
+        self._record_usage(self._model_name, response)
         return response.text
+
+    # ------------------------------------------------------------------
+    # Token tracking helpers
+    # ------------------------------------------------------------------
+
+    def _record_usage(self, model_name: str, response: Any) -> None:
+        """Extract token counts from a Vertex AI response and record them."""
+        try:
+            meta = response.usage_metadata
+            inp  = getattr(meta, "prompt_token_count",    0) or 0
+            out  = getattr(meta, "candidates_token_count", 0) or 0
+            self._tracker.record(model_name, inp, out)
+            logger.debug(
+                "Token usage — model=%s  in=%d  out=%d", model_name, inp, out
+            )
+        except Exception:
+            pass  # never let tracking errors break generation
+
+    @property
+    def tracker(self) -> TokenTracker:
+        """Return the shared TokenTracker for this client."""
+        return self._tracker
+
+    @staticmethod
+    def reset_tracker() -> None:
+        """Reset the module-level tracker (useful between pipeline runs)."""
+        global _global_tracker
+        _global_tracker = TokenTracker()
 
     def load_prompt(self, prompt_name: str) -> str:
         """Load a named prompt template from the prompts directory.

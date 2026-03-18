@@ -112,6 +112,32 @@ def main(config_path: str = "config.yaml", skip_gemini: bool = False) -> None:
         sum(1 for v in variation_log if v.get("source") == "code_fallback"),
     )
 
+    # ── Token usage & cost summary ────────────────────────────────────────
+    if gemini is not None:
+        tracker = gemini.tracker
+        if tracker.total_tokens > 0:
+            logger.info("═" * 60)
+            logger.info("Gemini token usage & estimated cost (GCP Vertex AI, USD/1M tokens)")
+            logger.info("  %-35s  %10s  %10s  %10s  %10s",
+                        "Model", "Input tok", "Output tok", "Total tok", "Cost USD")
+            logger.info("  %s", "-" * 80)
+            for model, stats in tracker.breakdown().items():
+                logger.info("  %-35s  %10s  %10s  %10s  %10s",
+                            model,
+                            f"{stats['input_tokens']:,}",
+                            f"{stats['output_tokens']:,}",
+                            f"{stats['total_tokens']:,}",
+                            f"${stats['total_cost_usd']:.4f}")
+            logger.info("  %s", "-" * 80)
+            logger.info("  %-35s  %10s  %10s  %10s  %10s",
+                        "TOTAL",
+                        f"{tracker.total_input:,}",
+                        f"{tracker.total_output:,}",
+                        f"{tracker.total_tokens:,}",
+                        f"${tracker.estimated_cost_usd():.4f}")
+        else:
+            logger.info("  (No Gemini API calls recorded.)")
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="AML Agent Evaluation Data pipeline")

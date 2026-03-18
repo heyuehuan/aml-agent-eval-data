@@ -303,11 +303,21 @@ def build_test_cases(
     # 6. Assign wire-case roles
     pool_list = list(pool.values())
     random.shuffle(pool_list)
-    wire_assigned = 0
     exact_count = wire_details.get("wire_exact_match", 5)
     name_var_count = wire_details.get("wire_variation_name_only", 3)
     addr_var_count = wire_details.get("wire_variation_address_only", 3)
     aggr_count = wire_details.get("wire_aggressive_variation_cases", 2)
+    aggr_from_watchlist = wire_details.get("wire_aggressive_from_watchlist", True)
+
+    # When wire_aggressive_from_watchlist is true, reserve KB- entities for aggressive slots first.
+    if aggr_from_watchlist:
+        kb_entities_list = [e for e in pool_list if e["kyc_id"].startswith("KB-")]
+        non_kb_list = [e for e in pool_list if not e["kyc_id"].startswith("KB-")]
+        # Fill aggressive slots with KB entities (up to aggr_count), rest go in the regular queue
+        pool_list = non_kb_list + kb_entities_list
+
+    wire_assigned = 0
+    non_aggr = exact_count + name_var_count + addr_var_count
     for e in pool_list:
         if wire_assigned >= wire_count:
             break

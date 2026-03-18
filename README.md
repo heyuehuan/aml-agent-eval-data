@@ -82,7 +82,7 @@ The generated report should summarize key findings and present them in a structu
 ### Source
 
 - `data/source/processed_entities.csv`: contains the processed entities from Open Sanctions and Toronto Police Most Wanted List. This file is used to build the knowledge base for the AML agent.
-- `/Users/yuehuan/workplace/aml-agent-eval-data/data/source/KYC_with_ground_truth_embedding.xlsx`: this is a manually prepared dataset that contains open search results for a subset of entities. It could be used to evaluate the open search capability of the AML agent. While limitation are this dataset is collected around mid 2025, and there could be changes in the open search results over time.
+- `data/source/KYC_with_ground_truth_embedding.xlsx`: this is a manually prepared dataset that contains open search results for a subset of entities. It could be used to evaluate the open search capability of the AML agent. While limitation are this dataset is collected around mid 2025, and there could be changes in the open search results over time.
 
 ### Processed Data
 
