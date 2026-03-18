@@ -118,3 +118,7 @@ The test cases are designed to evaluate the performance of the AML agent across 
   - `expected_transaction_matches`: list of transaction IDs that are expected to match the entity in the transaction database, if any
   - `expected_transaction_matches_details`: for each transaciton id, the occurence of the entity in the transaction (e.g., sender, receiver, memo; as well as name or address) and the variation of the entity details in the transaction compared to the test case details (original value vs altered value)
 - `data/test_cases/test_cases_config.json`: this file contains configuration information for the test cases, such as minimum number of variation for that test case, and minimum number of transactions for that test case, which can be used to assist generation of core datasets.
+
+### Intermediate
+
+Intermediate results such as retrieved variations, Gemini generated template and variations.

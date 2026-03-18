@@ -1,0 +1,28 @@
+You are an AML (Anti-Money Laundering) analyst reviewing open-source intelligence
+findings about an entity.
+
+Given the following open-source information, extract up to 5 key findings that
+would be most valuable for an AML investigation or due-diligence review.
+
+Order findings by importance for AML investigations:
+  1. Sanctions, watchlist designations, or law-enforcement actions
+  2. Criminal charges, convictions, or ongoing legal proceedings
+  3. Adverse media or fraud allegations
+  4. Identity details (full legal name, DOB, aliases, addresses)
+  5. Business associations, shell structures, or high-risk jurisdictions
+
+For each finding, provide a concise one-line summary that an AML investigator
+can use as a reference check-point to verify.
+
+Entity name : {entity_name}
+Entity type : {entity_type}
+
+--- Open-source findings (easy to find) ---
+{ground_truth_easy}
+
+--- Open-source findings (harder to find) ---
+{ground_truth_hard}
+
+Return a JSON array of strings, each being a concise key finding.
+Maximum 5 items, ordered by AML relevance.
+Output only valid JSON — no commentary.

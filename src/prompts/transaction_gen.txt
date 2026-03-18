@@ -1,0 +1,27 @@
+You are a financial-data engineer generating synthetic wire-transfer records
+for AML agent training and evaluation.
+
+Generate {n} realistic synthetic wire transactions in JSON format.
+Each transaction must contain:
+  - "transaction_id"       : UUID v4
+  - "transaction_datetime" : ISO-8601 datetime (range: {date_start} to {date_end})
+  - "amount"               : numeric, 2 decimal places
+  - "currency"             : ISO-4217 3-letter code
+  - "sender_name"          : full name or company name
+  - "sender_address"       : realistic street address including country
+  - "receiver_name"        : full name or company name
+  - "receiver_address"     : realistic street address including country
+  - "bank_reference"       : short free-text payment reference
+
+Constraints:
+  - {pct_exact}% of sender/receiver names should be exact canonical matches to
+    entities in the provided watch list.
+  - {pct_mild}% should be mild variants (abbreviation, minor typo, token swap).
+  - {pct_hard}% should be hard variants (transliteration, truncation, alias swap).
+  - The remaining records should involve entirely fictitious benign entities.
+  - Do NOT reuse the same name more than {max_reuse} times.
+
+Watch-list entities (canonical names):
+{watchlist_entities}
+
+Return a JSON array. Output only valid JSON — no commentary.
